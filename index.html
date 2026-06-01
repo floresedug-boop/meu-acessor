@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Meu Assessor" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<title>Meu Assessor Financeiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg:#F7F5F0;--surface:#FFFFFF;--surface2:#F0EDE6;
+    --border:#E2DDD4;--border2:#CCC8BF;
+    --text:#1A1814;--text2:#6B6760;--text3:#A09D98;
+    --accent:#1A4F8A;--accent-light:#EAF1FA;--accent-mid:#3B7AC9;
+    --green:#1A7A54;--green-light:#E6F5EE;
+    --red:#C0392B;--red-light:#FDECEA;
+    --amber:#A05C00;--amber-light:#FEF3E2;
+    --radius:14px;--radius-sm:8px;
+    --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#121110;--surface:#1E1D1B;--surface2:#2A2825;
+      --border:#333129;--border2:#4A4740;
+      --text:#F0EDE6;--text2:#9B9790;--text3:#6B6760;
+      --accent:#5B9BD5;--accent-light:#1A2D40;--accent-mid:#4A85C0;
+      --green:#3DBE84;--green-light:#0F2A1E;
+      --red:#E05A4E;--red-light:#2D1210;
+      --amber:#E09040;--amber-light:#2D1E08;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text);font-size:15px;}
+  body{display:flex;flex-direction:column;}
+
+  /* Auth */
+  .auth-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;z-index:500;}
+  .auth-logo{width:60px;height:60px;background:var(--accent);border-radius:18px;display:flex;align-items:center;justify-content:center;color:white;font-size:28px;margin-bottom:20px;}
+  .auth-title{font-size:22px;font-weight:600;margin-bottom:6px;text-align:center;}
+  .auth-sub{font-size:14px;color:var(--text2);margin-bottom:32px;text-align:center;}
+  .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;width:100%;max-width:380px;}
+  .auth-tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:20px;}
+  .auth-tab{flex:1;text-align:center;padding:8px;border-radius:7px;font-size:13px;cursor:pointer;color:var(--text2);border:none;background:transparent;font-family:var(--font);font-weight:500;}
+  .auth-tab.active{background:var(--surface);color:var(--text);border:1px solid var(--border);}
+  .auth-form{display:flex;flex-direction:column;gap:12px;}
+  .auth-input{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;outline:none;}
+  .auth-input:focus{border-color:var(--accent-mid);}
+  .auth-btn{width:100%;padding:13px;border:none;border-radius:var(--radius-sm);background:var(--accent);color:white;font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;margin-top:4px;}
+  .auth-btn:active{opacity:0.85;}
+  .auth-msg{font-size:13px;text-align:center;margin-top:10px;min-height:18px;}
+  .auth-msg.error{color:var(--red);}
+  .auth-msg.success{color:var(--green);}
+
+  /* Header */
+  .app-header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+  .header-brand{display:flex;align-items:center;gap:10px;}
+  .header-icon{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;}
+  .header-title{font-size:16px;font-weight:600;letter-spacing:-0.3px;}
+  .header-sub{font-size:12px;color:var(--text2);}
+  .header-right{display:flex;align-items:center;gap:8px;}
+  .month-pill{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--text);}
+  .month-pill:active{opacity:0.7;}
+  .logout-btn{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:4px;}
+  .logout-btn:active{color:var(--red);}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-left:4px;vertical-align:middle;}
+  .sync-dot.syncing{background:var(--amber);animation:blink 1s infinite;}
+
+  /* Metrics */
+  .metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px 20px 0;}
+  .metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px;text-align:center;}
+  .metric-label{font-size:11px;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;}
+  .metric-val{font-size:16px;font-weight:600;font-family:var(--mono);letter-spacing:-0.5px;}
+  .metric-val.green{color:var(--green);}
+  .metric-val.red{color:var(--red);}
+  .metric-val.blue{color:var(--accent);}
+
+  /* Nav */
+  .bottom-nav{background:var(--surface);border-top:1px solid var(--border);display:flex;position:fixed;bottom:0;left:0;right:0;z-index:100;padding-bottom:env(safe-area-inset-bottom,0);}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;cursor:pointer;color:var(--text3);font-size:10px;font-weight:500;gap:3px;border:none;background:transparent;transition:color 0.15s;}
+  .nav-item i{font-size:22px;}
+  .nav-item.active{color:var(--accent);}
+
+  /* Pages */
+  .page{display:none;padding:16px 20px 100px;}
+  .page.active{display:block;}
+  .sec-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;}
+
+  /* Form */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+  .form-group{margin-bottom:12px;}
+  .form-group label{display:block;font-size:12px;color:var(--text2);font-weight:500;margin-bottom:5px;}
+  .form-group input,.form-group select{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;outline:none;-webkit-appearance:none;appearance:none;}
+  .form-group input:focus,.form-group select:focus{border-color:var(--accent-mid);}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .btn{width:100%;padding:13px;border:none;border-radius:var(--radius-sm);font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity 0.15s,transform 0.1s;}
+  .btn:active{transform:scale(0.98);opacity:0.9;}
+  .btn-primary{background:var(--accent);color:white;}
+  .btn-success{background:var(--green);color:white;}
+
+  /* Tx list */
+  .tx-item{display:flex;align-items:center;gap:12px;padding:13px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;}
+  .tx-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .tx-body{flex:1;min-width:0;}
+  .tx-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tx-meta{font-size:12px;color:var(--text2);margin-top:2px;}
+  .tx-amount{font-size:14px;font-weight:600;font-family:var(--mono);}
+  .tx-amount.exp{color:var(--red);}
+  .tx-amount.inc{color:var(--green);}
+  .tx-del{background:none;border:none;color:var(--text3);font-size:18px;padding:4px;cursor:pointer;flex-shrink:0;}
+  .tx-del:active{color:var(--red);}
+  .empty{text-align:center;padding:40px 20px;color:var(--text2);}
+  .empty i{font-size:40px;display:block;margin-bottom:10px;color:var(--text3);}
+
+  /* Upload */
+  .upload-options-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+  .upload-option-btn{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;color:var(--text);font-family:var(--font);}
+  .upload-option-btn:active{transform:scale(0.96);border-color:var(--accent-mid);}
+  .upload-option-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .upload-option-label{font-size:13px;font-weight:600;}
+  .upload-option-sub{font-size:11px;color:var(--text2);text-align:center;}
+  .upload-hint{display:flex;align-items:flex-start;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:14px;}
+  .file-preview-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .file-preview-icon{font-size:28px;color:var(--accent);flex-shrink:0;}
+  .file-preview-info{flex:1;min-width:0;}
+  .file-preview-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .file-preview-size{font-size:12px;color:var(--text2);}
+  .file-preview-remove{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;}
+
+  /* AI */
+  .ai-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+  .ai-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .ai-badge{background:var(--accent-light);color:var(--accent);font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;}
+  .ai-title{font-size:14px;font-weight:600;}
+  .import-item{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;}
+  .import-item-icon{font-size:20px;}
+  .import-item-body{flex:1;min-width:0;}
+  .import-item-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .import-item-cat{font-size:11px;color:var(--text2);}
+  .import-item-amount{font-size:13px;font-weight:600;font-family:var(--mono);}
+  .import-item-check input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;}
+
+  /* Charts */
+  .chart-wrap{position:relative;height:220px;margin-bottom:8px;}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--text2);margin-bottom:14px;}
+  .legend-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;}
+  .cat-progress{margin-bottom:12px;}
+  .cat-progress-header{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;}
+  .cat-progress-name{font-weight:500;}
+  .cat-progress-val{color:var(--text2);font-family:var(--mono);font-size:12px;}
+  .progress-track{height:7px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+  .progress-fill{height:100%;border-radius:4px;transition:width 0.5s ease;}
+
+  /* Fechamento */
+  .analysis-content{font-size:14px;line-height:1.75;color:var(--text);white-space:pre-wrap;}
+  .analysis-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px;color:var(--text2);font-size:14px;}
+  .dots{display:flex;gap:5px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.3s ease-in-out infinite;}
+  .dot:nth-child(2){animation-delay:0.2s;}
+  .dot:nth-child(3){animation-delay:0.4s;}
+  @keyframes blink{0%,80%,100%{opacity:0.2}40%{opacity:1}}
+
+  /* Budget */
+  .budget-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+  .budget-row:last-child{border-bottom:none;}
+  .budget-label{flex:1;font-size:14px;}
+  .budget-input{width:100px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;text-align:right;outline:none;}
+  .budget-input:focus{border-color:var(--accent-mid);}
+
+  /* Toast */
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:all 0.3s;z-index:200;white-space:nowrap;pointer-events:none;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ── Cross-check ── */
+  .crosscheck-box { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px; }
+  .crosscheck-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .crosscheck-row label { font-size: 13px; color: var(--text2); white-space: nowrap; }
+  .crosscheck-input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 14px; outline: none; }
+  .crosscheck-input:focus { border-color: var(--accent-mid); }
+  .crosscheck-result { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; }
+  .crosscheck-result.ok { background: var(--green-light); color: var(--green); }
+  .crosscheck-result.warn { background: var(--red-light); color: var(--red); }
+  .crosscheck-result.info { background: var(--accent-light); color: var(--accent); }
+
+  /* ── Edit Modal ── */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;display:flex;align-items:flex-end;justify-content:center;}
+  .modal{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;padding:24px 20px;width:100%;max-width:520px;animation:slideUp 0.25s ease;}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+  .modal-title{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+  .modal-close{background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;}
+
+  /* ── Multi-select ── */
+  .tx-item.selected{border-color:var(--accent);background:var(--accent-light);}
+  .tx-checkbox{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
+  .select-bar{display:none;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 16px;margin-bottom:10px;}
+  .select-bar.visible{display:flex;}
+  .select-bar-left{font-size:13px;font-weight:500;color:var(--text2);}
+  .btn-delete-sel{background:var(--red);color:white;border:none;border-radius:var(--radius-sm);padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
+  .btn-delete-sel:active{opacity:0.85;}
+  .tx-actions{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+  .tx-edit{background:none;border:none;color:var(--text3);font-size:18px;padding:4px;cursor:pointer;}
+  .tx-edit:active{color:var(--accent);}
+  .lancamentos-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .btn-select-mode{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:5px;}
+  .btn-select-mode.active{background:var(--accent-light);color:var(--accent);border-color:var(--accent-mid);}
+
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .fade-up{animation:fadeUp 0.25s ease forwards;}
+</style>
+</head>
+<body>
+
+<!-- Tela de login -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-logo"><i class="ti ti-briefcase"></i></div>
+  <div class="auth-title">Meu Assessor</div>
+  <div class="auth-sub">Seu planejamento financeiro pessoal</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup')">Criar conta</button>
+    </div>
+    <div class="auth-form">
+      <input class="auth-input" type="email" id="authEmail" placeholder="seu@email.com" />
+      <input class="auth-input" type="password" id="authPassword" placeholder="Senha" />
+      <button class="auth-btn" id="authBtn" onclick="handleAuth()">Entrar</button>
+    </div>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</div>
+
+<!-- App (oculto até login) -->
+<header class="app-header" id="appHeader" style="display:none">
+  <div class="header-brand">
+    <div class="header-icon"><i class="ti ti-briefcase"></i></div>
+    <div>
+      <div class="header-title">Meu Assessor <span class="sync-dot" id="syncDot"></span></div>
+      <div class="header-sub" id="userEmailLabel"></div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="month-pill" onclick="promptChangeMonth()">
+      <i class="ti ti-calendar" style="font-size:14px"></i>
+      <span id="monthLabel"></span>
+    </div>
+    <button class="logout-btn" onclick="handleLogout()" title="Sair"><i class="ti ti-logout"></i></button>
+  </div>
+</header>
+
+<div class="metrics-row" id="metricsRow" style="display:none">
+  <div class="metric-card"><div class="metric-label">Receita</div><div class="metric-val green" id="metricIncome">R$0</div></div>
+  <div class="metric-card"><div class="metric-label">Gastos</div><div class="metric-val red" id="metricExpense">R$0</div></div>
+  <div class="metric-card"><div class="metric-label">Saldo</div><div class="metric-val blue" id="metricBalance">R$0</div></div>
+</div>
+
+<div style="flex:1;overflow-y:auto;" id="appContent">
+
+  <!-- Registrar -->
+  <div id="page-registrar" class="page active">
+    <div style="height:16px"></div>
+    <div class="sec-title">Novo lançamento</div>
+    <div class="card">
+      <div class="form-row">
+        <div class="form-group"><label>Tipo</label>
+          <select id="txType" onchange="updateCats()">
+            <option value="expense">💸 Despesa</option>
+            <option value="income">💰 Receita</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Categoria</label><select id="txCat"></select></div>
+      </div>
+      <div class="form-group"><label>Descrição</label><input id="txDesc" type="text" placeholder="Ex: Supermercado Extra" autocomplete="off" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Valor (R$)</label><input id="txAmount" type="number" placeholder="0,00" step="0.01" min="0" inputmode="decimal" /></div>
+        <div class="form-group"><label>Data</label><input id="txDate" type="date" /></div>
+      </div>
+      <button class="btn btn-primary" onclick="addTx()"><i class="ti ti-plus"></i> Adicionar</button>
+    </div>
+    <div class="sec-title">Orçamento mensal</div>
+    <div class="card" id="budgetList"></div>
+  </div>
+
+  <!-- Lançamentos -->
+  <div id="page-lancamentos" class="page">
+    <div style="height:16px"></div>
+    <div class="lancamentos-header">
+      <div class="sec-title" id="txCountLabel" style="margin-bottom:0">Lançamentos</div>
+      <button class="btn-select-mode" id="btnSelectMode" onclick="toggleSelectMode()">
+        <i class="ti ti-checkbox"></i> Selecionar
+      </button>
+    </div>
+    <div class="select-bar" id="selectBar">
+      <span class="select-bar-left"><span id="selectedCount">0</span> selecionado(s)</span>
+      <button class="btn-delete-sel" onclick="deleteSelected()"><i class="ti ti-trash"></i> Apagar</button>
+    </div>
+    <div id="txList"></div>
+  </div>
+
+  <!-- Importar Fatura -->
+  <div id="page-importar" class="page">
+    <div style="height:16px"></div>
+    <div class="sec-title">Importar fatura ou boleto</div>
+    <input type="file" id="inputCamera"  accept="image/*" capture="environment" style="display:none" onchange="handleFile(this.files[0])" />
+    <input type="file" id="inputGaleria" accept="image/*" style="display:none" onchange="handleFile(this.files[0])" />
+    <input type="file" id="inputPDF"     accept=".pdf,.png,.jpg,.jpeg,.webp" style="display:none" onchange="handleFile(this.files[0])" />
+    <div id="uploadOptions" class="upload-options-grid">
+      <button class="upload-option-btn" onclick="document.getElementById('inputCamera').click()">
+        <span class="upload-option-icon" style="background:var(--accent-light);color:var(--accent)"><i class="ti ti-camera"></i></span>
+        <span class="upload-option-label">Tirar foto</span>
+        <span class="upload-option-sub">Nota fiscal ou boleto</span>
+      </button>
+      <button class="upload-option-btn" onclick="document.getElementById('inputGaleria').click()">
+        <span class="upload-option-icon" style="background:var(--green-light);color:var(--green)"><i class="ti ti-photo"></i></span>
+        <span class="upload-option-label">Galeria</span>
+        <span class="upload-option-sub">Imagem salva</span>
+      </button>
+      <button class="upload-option-btn" onclick="document.getElementById('inputPDF').click()">
+        <span class="upload-option-icon" style="background:var(--red-light);color:var(--red)"><i class="ti ti-file-type-pdf"></i></span>
+        <span class="upload-option-label">PDF</span>
+        <span class="upload-option-sub">Fatura do cartão</span>
+      </button>
+    </div>
+    <div class="upload-hint">
+      <i class="ti ti-info-circle" style="flex-shrink:0"></i>
+      Funciona com faturas de cartão, extratos, boletos e notas fiscais. Os gastos entram automaticamente no mês seguinte (mês do pagamento).
+    </div>
+    <div id="filePreview"></div>
+    <div id="importActions" style="display:none;margin-bottom:14px;">
+      <button class="btn btn-primary" onclick="processFile()"><i class="ti ti-sparkles"></i> Extrair lançamentos com IA</button>
+    </div>
+    <div id="importResult"></div>
+  </div>
+
+  <!-- Graficos -->
+  <div id="page-graficos" class="page">
+    <div style="height:16px"></div>
+    <div class="sec-title">Gastos por categoria</div>
+    <div class="card">
+      <div class="chart-wrap"><canvas id="doughnutChart"></canvas></div>
+      <div class="legend" id="chartLegend"></div>
+    </div>
+    <div class="sec-title">Orçado vs. Realizado</div>
+    <div class="card" id="progressBars"></div>
+  </div>
+
+  <!-- Fechamento -->
+  <div id="page-fechamento" class="page">
+    <div style="height:16px"></div>
+    <div class="sec-title">Fechamento mensal com IA</div>
+    <div class="ai-block">
+      <div class="ai-header">
+        <i class="ti ti-robot" style="font-size:20px;color:var(--accent)"></i>
+        <span class="ai-title">Assessor Financeiro</span>
+        <span class="ai-badge">IA</span>
+      </div>
+      <div class="analysis-content" id="analysisContent" style="color:var(--text2);font-size:13px">Clique em "Gerar Fechamento" para uma análise completa do mês: gargalos, pontos positivos e recomendações práticas.</div>
+    </div>
+    <button class="btn btn-primary" onclick="runAnalysis()"><i class="ti ti-chart-arrows-vertical"></i> Gerar Fechamento do Mês</button>
+  </div>
+
+</div>
+
+<nav class="bottom-nav" id="bottomNav" style="display:none">
+  <button class="nav-item active" onclick="showPage('registrar',this)"><i class="ti ti-plus-circle"></i><span>Registrar</span></button>
+  <button class="nav-item" onclick="showPage('lancamentos',this)"><i class="ti ti-list-details"></i><span>Lançamentos</span></button>
+  <button class="nav-item" onclick="showPage('importar',this)"><i class="ti ti-file-invoice"></i><span>Fatura</span></button>
+  <button class="nav-item" onclick="showPage('graficos',this)"><i class="ti ti-chart-donut"></i><span>Graficos</span></button>
+  <button class="nav-item" onclick="showPage('fechamento',this)"><i class="ti ti-report-analytics"></i><span>Fechamento</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal" style="display:none" onclick="closeEditModal(event)">
+  <div class="modal">
+    <div class="modal-title">
+      Editar lançamento
+      <button class="modal-close" onclick="closeEditModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-row" style="margin-bottom:12px">
+      <div class="form-group" style="margin-bottom:0">
+        <label>Tipo</label>
+        <select id="editType" onchange="updateEditCats()">
+          <option value="expense">💸 Despesa</option>
+          <option value="income">💰 Receita</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label>Categoria</label>
+        <select id="editCat"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Descrição</label>
+      <input id="editDesc" type="text" autocomplete="off" />
+    </div>
+    <div class="form-row" style="margin-bottom:16px">
+      <div class="form-group" style="margin-bottom:0">
+        <label>Valor (R$)</label>
+        <input id="editAmount" type="number" step="0.01" min="0" inputmode="decimal" />
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label>Data</label>
+        <input id="editDate" type="date" />
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveEdit()"><i class="ti ti-check"></i> Salvar alterações</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SUPABASE_URL  = 'https://kczukdeisjuitntponaf.supabase.co';
+const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtjenVrZGVpc2p1aXRudHBvbmFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2MTUyNjQsImV4cCI6MjA5NDE5MTI2NH0.dmee-dsMwun1Y7BvEuAjI_GAw8nszEPWOUngsYclYE0';
+const ANTHROPIC_KEY = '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';
+const MODEL         = 'claude-haiku-4-5-20251001';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const EXPENSE_CATS = [
+  {id:'moradia',      label:'🏠 Moradia',      color:'#3B7AC9'},
+  {id:'alimentacao',  label:'🍽️ Alimentação',  color:'#1A7A54'},
+  {id:'transporte',   label:'🚗 Transporte',   color:'#A05C00'},
+  {id:'saude',        label:'🏥 Saude',        color:'#C0392B'},
+  {id:'lazer',        label:'🎮 Lazer',         color:'#7B5EA7'},
+  {id:'educacao',     label:'📚 Educacao',      color:'#B5500A'},
+  {id:'vestuario',    label:'👕 Vestuario',     color:'#A0306E'},
+  {id:'assinaturas',  label:'📱 Assinaturas',   color:'#0D7A8A'},
+  {id:'investimentos',label:'📈 Investimentos', color:'#2E7D32'},
+  {id:'outros',       label:'📦 Outros',        color:'#707070'},
+];
+const INCOME_CATS = [
+  {id:'salario',    label:'💼 Salario'},
+  {id:'freelance',  label:'💻 Freelance'},
+  {id:'rendimentos',label:'📈 Rendimentos'},
+  {id:'outros_r',   label:'📦 Outros'},
+];
+
+let transactions   = [];
+let budgets        = {};
+let currentMonth   = new Date().getMonth();
+let currentYear    = new Date().getFullYear();
+let chartInst      = null;
+let currentFile    = null;
+let currentFileB64 = null;
+let currentFileMT  = null;
+let currentUser    = null;
+let authMode       = 'login';
+let pendingImports = [];
+let importTargetMonth = null; // YYYY-MM do mes de pagamento da fatura
+
+let isLoadingData = false;
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+sb.auth.onAuthStateChange(async (event, session) => {
+  console.log('[Auth] evento:', event, 'user:', session?.user?.email);
+  if (session && session.user) {
+    // INITIAL_SESSION = refresh de pagina com sessao salva
+    // SIGNED_IN = login novo
+    // TOKEN_REFRESHED = token renovado automaticamente
+    if (!currentUser || currentUser.id !== session.user.id) {
+      currentUser = session.user;
+      showApp();
+      await loadData();
+    }
+  } else if (event === 'SIGNED_OUT') {
+    currentUser = null;
+    transactions = [];
+    budgets = {};
+    showAuth();
+  }
+});
+
+function switchAuthTab(mode) {
+  authMode = mode;
+  document.querySelectorAll('.auth-tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&mode==='login')||(i===1&&mode==='signup')));
+  document.getElementById('authBtn').textContent = mode==='login' ? 'Entrar' : 'Criar conta';
+  document.getElementById('authMsg').textContent = '';
+}
+
+async function handleAuth() {
+  const email    = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const msg      = document.getElementById('authMsg');
+  if (!email || !password) { setMsg('Preencha email e senha', 'error'); return; }
+  document.getElementById('authBtn').textContent = 'Aguarde...';
+  try {
+    let res;
+    if (authMode === 'login') {
+      res = await sb.auth.signInWithPassword({ email, password });
+    } else {
+      res = await sb.auth.signUp({ email, password });
+      if (!res.error) { setMsg('Conta criada! Verifique seu e-mail.', 'success'); document.getElementById('authBtn').textContent='Criar conta'; return; }
+    }
+    if (res.error) throw res.error;
+  } catch(e) {
+    setMsg(e.message || 'Erro ao autenticar', 'error');
+    document.getElementById('authBtn').textContent = authMode==='login' ? 'Entrar' : 'Criar conta';
+  }
+}
+
+function setMsg(txt, cls) {
+  const el = document.getElementById('authMsg');
+  el.textContent = txt;
+  el.className = 'auth-msg ' + cls;
+}
+
+async function handleLogout() {
+  await sb.auth.signOut();
+  transactions = []; budgets = {};
+}
+
+function showApp() {
+  document.getElementById('authScreen').style.display  = 'none';
+  document.getElementById('appHeader').style.display   = 'flex';
+  document.getElementById('metricsRow').style.display  = 'grid';
+  document.getElementById('bottomNav').style.display   = 'flex';
+  document.getElementById('userEmailLabel').textContent = currentUser.email;
+}
+function showAuth() {
+  document.getElementById('authScreen').style.display  = 'flex';
+  document.getElementById('appHeader').style.display   = 'none';
+  document.getElementById('metricsRow').style.display  = 'none';
+  document.getElementById('bottomNav').style.display   = 'none';
+}
+
+// ── Sync ──────────────────────────────────────────────────────────────────────
+function setSyncing(on) {
+  document.getElementById('syncDot').className = 'sync-dot' + (on ? ' syncing' : '');
+}
+
+async function loadData() {
+  if (isLoadingData) { console.log('[Supabase] loadData ja em execucao, ignorando'); return; }
+  isLoadingData = true;
+  setSyncing(true);
+  console.log('[Supabase] Iniciando loadData, user:', currentUser.id);
+  try {
+    const { data: txRows, error: txErr } = await sb.from('transactions').select('*').eq('user_id', currentUser.id);
+    if (txErr) { console.error('[Supabase] Erro transactions:', txErr); throw txErr; }
+    console.log('[Supabase] Transacoes carregadas:', txRows?.length);
+    transactions = (txRows || []).map(r => ({
+      id: String(r.id), desc: r.descricao, amount: parseFloat(r.amount),
+      date: r.date, type: r.type, category: r.category,
+    }));
+    const { data: bdg, error: bdgErr } = await sb.from('budgets').select('data').eq('user_id', currentUser.id).maybeSingle();
+    if (bdgErr) { console.error('[Supabase] Erro budgets:', bdgErr); throw bdgErr; }
+    console.log('[Supabase] Budgets carregados:', bdg);
+    budgets = bdg?.data || {};
+  } catch(e) { console.error('[Supabase] loadData falhou:', e); setSyncing(false); isLoadingData = false; return; }
+  isLoadingData = false;
+  document.getElementById('syncDot').className = 'sync-dot'; // verde
+  renderAll();
+}
+
+async function remoteSaveTx(tx) {
+  try {
+    const payload = {
+      id: String(tx.id),
+      user_id: currentUser.id,
+      descricao: tx.desc,
+      amount: tx.amount,
+      date: tx.date,
+      type: tx.type,
+      category: tx.category,
+    };
+    console.log('[Supabase] Salvando tx:', payload);
+    const { error } = await sb.from('transactions').upsert(payload);
+    if (error) console.error('[Supabase] remoteSaveTx erro:', error);
+    else console.log('[Supabase] Tx salva com sucesso');
+  } catch(e) { console.error('[Supabase] remoteSaveTx falhou:', e); }
+}
+
+async function remoteDeleteTx(id) {
+  try {
+    const { error } = await sb.from('transactions').delete().eq('id', id).eq('user_id', currentUser.id);
+    if (error) console.error('[Supabase] remoteDeleteTx erro:', error);
+  } catch(e) { console.error('[Supabase] remoteDeleteTx falhou:', e); }
+}
+
+async function remoteSaveBudgets() {
+  try {
+    const { error } = await sb.from('budgets').upsert({ user_id: currentUser.id, data: budgets, updated_at: new Date().toISOString() });
+    if (error) console.error('[Supabase] remoteSaveBudgets erro:', error);
+  } catch(e) { console.error('[Supabase] remoteSaveBudgets falhou:', e); }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmt(v) {
+  return 'R$\u00a0' + Math.abs(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function monthName(m, y) {
+  const s = new Date(y, m, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function getMonthTx() {
+  return transactions.filter(t => {
+    const d = new Date(t.date + 'T12:00:00');
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  });
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+function catById(id, type) {
+  const arr = type === 'expense' ? EXPENSE_CATS : INCOME_CATS;
+  return arr.find(c => c.id === id) || {label: id, color: '#888'};
+}
+function shiftMonth(dateStr) {
+  // Todos os itens da fatura vao para o mes seguinte ao mes predominante da fatura
+  // Usa o mes/ano do importMonth definido no inicio da importacao
+  const d = new Date(dateStr + 'T12:00:00');
+  const targetMonth = importTargetMonth || (() => {
+    // fallback: mes seguinte ao da data original
+    const fd = new Date(dateStr + 'T12:00:00');
+    fd.setMonth(fd.getMonth() + 1);
+    return fd.toISOString().slice(0,7); // YYYY-MM
+  })();
+  return targetMonth + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'graficos') renderCharts();
+}
+function updateMonthLabel() {
+  document.getElementById('monthLabel').textContent = monthName(currentMonth, currentYear);
+}
+function promptChangeMonth() {
+  const opts = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(); d.setMonth(d.getMonth() - i);
+    opts.push({m: d.getMonth(), y: d.getFullYear()});
+  }
+  const chosen = prompt('Selecione o mes:\n' + opts.map((o,i) => `${i+1}. ${monthName(o.m,o.y)}`).join('\n') + '\n\nDigite o numero:');
+  const idx = parseInt(chosen) - 1;
+  if (idx >= 0 && idx < opts.length) { currentMonth = opts[idx].m; currentYear = opts[idx].y; renderAll(); }
+}
+function updateCats() {
+  const type = document.getElementById('txType').value;
+  const cats = type === 'expense' ? EXPENSE_CATS : INCOME_CATS;
+  document.getElementById('txCat').innerHTML = cats.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+}
+
+// ── Transactions ──────────────────────────────────────────────────────────────
+async function addTx() {
+  const desc   = document.getElementById('txDesc').value.trim();
+  const amount = parseFloat(document.getElementById('txAmount').value);
+  const date   = document.getElementById('txDate').value;
+  const type   = document.getElementById('txType').value;
+  const cat    = document.getElementById('txCat').value;
+  if (!desc || !amount || !date) { toast('Preencha todos os campos'); return; }
+  const tx = { id: Date.now(), desc, amount, date, type, category: cat };
+  transactions.push(tx);
+  renderAll();
+  toast('Adicionando...');
+  await remoteSaveTx(tx);
+  toast('Lancamento adicionado!');
+  document.getElementById('txDesc').value = '';
+  document.getElementById('txAmount').value = '';
+}
+
+// ── Multi-select state ───────────────────────────────────────────────────────
+let selectMode = false;
+let selectedIds = new Set();
+
+function toggleSelectMode() {
+  selectMode = !selectMode;
+  selectedIds.clear();
+  const btn = document.getElementById('btnSelectMode');
+  btn.classList.toggle('active', selectMode);
+  btn.innerHTML = selectMode
+    ? '<i class="ti ti-x"></i> Cancelar'
+    : '<i class="ti ti-checkbox"></i> Selecionar';
+  document.getElementById('selectBar').classList.toggle('visible', false);
+  renderTxList();
+}
+
+function toggleSelectTx(id) {
+  const sid = String(id);
+  if (selectedIds.has(sid)) selectedIds.delete(sid);
+  else selectedIds.add(sid);
+  document.getElementById('selectedCount').textContent = selectedIds.size;
+  document.getElementById('selectBar').classList.toggle('visible', selectedIds.size > 0);
+  // Update item visual
+  document.querySelectorAll('.tx-item').forEach(el => {
+    if (el.dataset.id === sid) el.classList.toggle('selected', selectedIds.has(sid));
+  });
+}
+
+async function deleteSelected() {
+  if (!selectedIds.size) return;
+  if (!confirm(`Remover ${selectedIds.size} lançamento(s)?`)) return;
+  const ids = [...selectedIds];
+  transactions = transactions.filter(t => !ids.includes(String(t.id)));
+  renderAll();
+  for (const id of ids) await remoteDeleteTx(id);
+  selectedIds.clear();
+  selectMode = false;
+  document.getElementById('btnSelectMode').classList.remove('active');
+  document.getElementById('btnSelectMode').innerHTML = '<i class="ti ti-checkbox"></i> Selecionar';
+  document.getElementById('selectBar').classList.remove('visible');
+  toast(`${ids.length} lançamento(s) removido(s)`);
+}
+
+async function deleteTx(id) {
+  if (!confirm('Remover este lancamento?')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  renderAll();
+  await remoteDeleteTx(id);
+  toast('Removido');
+}
+
+// ── Edit ─────────────────────────────────────────────────────────────────────
+let editingId = null;
+
+function updateEditCats() {
+  const type = document.getElementById('editType').value;
+  const cats = type === 'expense' ? EXPENSE_CATS : INCOME_CATS;
+  document.getElementById('editCat').innerHTML = cats.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+}
+
+function openEditModal(id) {
+  const tx = transactions.find(t => String(t.id) === String(id));
+  if (!tx) return;
+  editingId = String(id);
+  document.getElementById('editType').value = tx.type;
+  updateEditCats();
+  document.getElementById('editCat').value = tx.category;
+  document.getElementById('editDesc').value = tx.desc;
+  document.getElementById('editAmount').value = tx.amount;
+  document.getElementById('editDate').value = tx.date;
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal(e) {
+  if (e && e.target !== document.getElementById('editModal')) return;
+  document.getElementById('editModal').style.display = 'none';
+  editingId = null;
+}
+
+async function saveEdit() {
+  const desc   = document.getElementById('editDesc').value.trim();
+  const amount = parseFloat(document.getElementById('editAmount').value);
+  const date   = document.getElementById('editDate').value;
+  const type   = document.getElementById('editType').value;
+  const cat    = document.getElementById('editCat').value;
+  if (!desc || !amount || !date) { toast('Preencha todos os campos'); return; }
+  const tx = transactions.find(t => String(t.id) === String(editingId));
+  if (!tx) return;
+  tx.desc = desc; tx.amount = amount; tx.date = date; tx.type = type; tx.category = cat;
+  document.getElementById('editModal').style.display = 'none';
+  editingId = null;
+  renderAll();
+  await remoteSaveTx(tx);
+  toast('Lançamento atualizado!');
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderMetrics() {
+  const txs = getMonthTx();
+  const inc = txs.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0);
+  const exp = txs.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0);
+  const bal = inc - exp;
+  document.getElementById('metricIncome').textContent  = fmt(inc);
+  document.getElementById('metricExpense').textContent = fmt(exp);
+  const bEl = document.getElementById('metricBalance');
+  bEl.textContent = fmt(bal);
+  bEl.className = 'metric-val ' + (bal >= 0 ? 'blue' : 'red');
+}
+
+function renderTxList() {
+  const txs = getMonthTx().slice().reverse();
+  document.getElementById('txCountLabel').textContent = `Lancamentos do mes (${txs.length})`;
+  const el = document.getElementById('txList');
+  if (!txs.length) { el.innerHTML = '<div class="empty"><i class="ti ti-mood-empty"></i>Nenhum lancamento ainda</div>'; return; }
+  el.innerHTML = txs.map(tx => {
+    const c    = catById(tx.category, tx.type);
+    const icon = c.label.split(' ')[0];
+    const bg   = (c.color || '#888') + '22';
+    const d    = new Date(tx.date + 'T12:00:00').toLocaleDateString('pt-BR');
+    const isSel = selectedIds.has(String(tx.id));
+    return `<div class="tx-item fade-up ${isSel?'selected':''}" data-id="${tx.id}">
+      ${selectMode ? `<input type="checkbox" class="tx-checkbox" ${isSel?'checked':''} onchange="toggleSelectTx('${tx.id}')" />` : ''}
+      <div class="tx-icon" style="background:${bg}">${icon}</div>
+      <div class="tx-body" onclick="${selectMode?`toggleSelectTx('${tx.id}')`:''}" style="${selectMode?'cursor:pointer':''}">
+        <div class="tx-name">${tx.desc}</div>
+        <div class="tx-meta">${c.label.slice(c.label.indexOf(' ')+1)} · ${d}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="tx-amount ${tx.type==='expense'?'exp':'inc'}">${tx.type==='expense'?'-':'+'}${fmt(tx.amount)}</div>
+      </div>
+      ${!selectMode ? `<div class="tx-actions">
+        <button class="tx-edit" onclick="openEditModal('${tx.id}')" title="Editar"><i class="ti ti-pencil"></i></button>
+        <button class="tx-del" onclick="deleteTx('${tx.id}')"><i class="ti ti-x"></i></button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderBudgets() {
+  document.getElementById('budgetList').innerHTML =
+    '<p style="font-size:12px;color:var(--text2);margin-bottom:12px">Defina o limite mensal por categoria:</p>' +
+    EXPENSE_CATS.map(c => `<div class="budget-row">
+      <div class="budget-label">${c.label}</div>
+      <input class="budget-input" type="number" min="0" step="50" placeholder="R$ —"
+        value="${budgets[c.id]||''}"
+        onchange="budgets['${c.id}']=parseFloat(this.value)||0; remoteSaveBudgets();" />
+    </div>`).join('');
+}
+
+function renderCharts() {
+  const txs = getMonthTx().filter(t=>t.type==='expense');
+  const totals = {};
+  EXPENSE_CATS.forEach(c => totals[c.id] = 0);
+  txs.forEach(t => { if (totals[t.category]!==undefined) totals[t.category] += t.amount; });
+  const labels = EXPENSE_CATS.map(c=>c.label.slice(c.label.indexOf(' ')+1));
+  const data   = EXPENSE_CATS.map(c=>totals[c.id]);
+  const colors = EXPENSE_CATS.map(c=>c.color);
+  const total  = data.reduce((a,b)=>a+b,0);
+  if (chartInst) chartInst.destroy();
+  chartInst = new Chart(document.getElementById('doughnutChart'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor:'transparent', hoverOffset:6 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${fmt(ctx.raw)} (${total>0?Math.round(ctx.raw/total*100):0}%)`}} }, cutout:'65%' }
+  });
+  document.getElementById('chartLegend').innerHTML = EXPENSE_CATS.filter(c=>totals[c.id]>0).map(c=>
+    `<span><span class="legend-dot" style="background:${c.color}"></span>${c.label.slice(c.label.indexOf(' ')+1)} ${fmt(totals[c.id])}</span>`
+  ).join('');
+  document.getElementById('progressBars').innerHTML = EXPENSE_CATS.map(c => {
+    const spent = totals[c.id], budget = budgets[c.id]||0;
+    const pct   = budget>0 ? Math.min(100,Math.round(spent/budget*100)) : (total>0?Math.round(spent/total*100):0);
+    const over  = budget>0 && spent>budget;
+    if (spent===0 && budget===0) return '';
+    return `<div class="cat-progress">
+      <div class="cat-progress-header">
+        <span class="cat-progress-name">${c.label}</span>
+        <span class="cat-progress-val" style="color:${over?'var(--red)':'var(--text2)'}">${budget>0?`${fmt(spent)} / ${fmt(budget)}`:fmt(spent)}${over?' ⚠️':''}</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${over?'var(--red)':c.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── File Upload ───────────────────────────────────────────────────────────────
+function handleFile(file) {
+  if (!file) return;
+  currentFile = file; currentFileMT = file.type;
+  document.getElementById('uploadOptions').style.display = 'none';
+  const isPDF = file.type === 'application/pdf';
+  const size  = (file.size/1024).toFixed(0) + ' KB';
+  document.getElementById('filePreview').innerHTML = `
+    <div class="file-preview-wrap">
+      <i class="ti ${isPDF?'ti-file-type-pdf':'ti-photo'} file-preview-icon"></i>
+      <div class="file-preview-info">
+        <div class="file-preview-name">${file.name}</div>
+        <div class="file-preview-size">${size} · ${isPDF?'PDF':'Imagem'}</div>
+      </div>
+      <button class="file-preview-remove" onclick="clearFile()"><i class="ti ti-x"></i></button>
+    </div>`;
+  document.getElementById('importActions').style.display = 'block';
+  document.getElementById('importResult').innerHTML = '';
+}
+
+function clearFile() {
+  currentFile=null; currentFileB64=null; currentFileMT=null; importTargetMonth=null;
+  document.getElementById('filePreview').innerHTML = '';
+  document.getElementById('importActions').style.display = 'none';
+  document.getElementById('importResult').innerHTML = '';
+  document.getElementById('uploadOptions').style.display = 'grid';
+  ['inputCamera','inputGaleria','inputPDF'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+}
+
+async function processFile() {
+  if (!currentFile) return;
+  const result = document.getElementById('importResult');
+  result.innerHTML = `<div class="ai-block"><div class="analysis-loading"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>Analisando documento com IA...</span></div></div>`;
+  try {
+    currentFileB64 = await fileToBase64(currentFile);
+    const isPDF = currentFileMT === 'application/pdf';
+    const mt    = isPDF ? 'application/pdf' : (currentFileMT || 'image/jpeg');
+    const cats  = EXPENSE_CATS.map(c=>`${c.id}: ${c.label}`).join(', ');
+    const prompt = `Voce e um assistente financeiro especializado em leitura de faturas de cartao de credito, extratos bancarios e boletos.
+
+Analise TODAS as paginas deste documento e extraia ABSOLUTAMENTE TODOS os lancamentos sem excecao.
+E muito importante que voce nao pare antes de processar o documento inteiro.
+
+Retorne APENAS um JSON array valido e completo:
+[{"desc":"descricao do lancamento","amount":99.90,"date":"YYYY-MM-DD","type":"expense","category":"id_categoria"}]
+
+Categorias disponiveis: ${cats}
+
+Regras obrigatorias:
+- Extraia TODOS os lancamentos de TODAS as paginas
+- Valores sempre numericos positivos (sem R$, sem virgula como separador decimal)
+- Datas no formato YYYY-MM-DD (se ano ausente use ${currentYear})
+- type: "expense" para compras/debitos, "income" para pagamentos/creditos/estorno
+- Ignore totais, subtotais, saldo devedor e encargos (juros, IOF, anuidade)
+- Responda SOMENTE o JSON array, sem texto antes ou depois, sem markdown, sem explicacoes`;
+    const content = isPDF
+      ? [{ type:'document', source:{type:'base64', media_type:'application/pdf', data:currentFileB64} }, {type:'text',text:prompt}]
+      : [{ type:'image',    source:{type:'base64', media_type:mt, data:currentFileB64} },                 {type:'text',text:prompt}];
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify({ model:MODEL, max_tokens:8192, messages:[{role:'user',content}] })
+    });
+    if (!resp.ok) { const e=await resp.json().catch(()=>({})); throw new Error(e.error?.message||`HTTP ${resp.status}`); }
+    const d    = await resp.json();
+    const raw  = d.content.map(i=>i.text||'').join('');
+    const items = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    if (!Array.isArray(items)||!items.length) { result.innerHTML=`<div class="ai-block"><p style="color:var(--text2);font-size:14px">Nenhum lancamento encontrado. Tente com imagem mais nitida.</p></div>`; return; }
+    // Determina o mes predominante da fatura e define o mes de pagamento
+    const monthCounts = {};
+    items.forEach(it => {
+      if (it.date) {
+        const ym = it.date.slice(0,7); // YYYY-MM
+        monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+      }
+    });
+    const dominantMonth = Object.entries(monthCounts).sort((a,b)=>b[1]-a[1])[0]?.[0];
+    if (dominantMonth) {
+      const d = new Date(dominantMonth + '-01T12:00:00');
+      d.setMonth(d.getMonth() + 1);
+      importTargetMonth = d.toISOString().slice(0,7); // mes seguinte ao predominante
+    } else {
+      const d = new Date();
+      d.setMonth(d.getMonth() + 1);
+      importTargetMonth = d.toISOString().slice(0,7);
+    }
+    console.log('[Import] Mes predominante:', dominantMonth, '-> Pagamento em:', importTargetMonth);
+    pendingImports = items.map((it,i)=>({...it,_id:i,_checked:true}));
+    renderImportResult();
+  } catch(e) {
+    result.innerHTML = `<div class="ai-block"><p style="color:var(--red);font-size:14px">Erro: ${e.message}</p></div>`;
+  }
+}
+
+function calcCrossCheck() {
+  const invoiceTotal = parseFloat(document.getElementById('invoiceTotalInput')?.value || '0') || 0;
+  const extracted    = pendingImports.filter(i => i._checked && i.type === 'expense').reduce((a, i) => a + (parseFloat(i.amount) || 0), 0);
+  const diff         = invoiceTotal - extracted;
+  const el           = document.getElementById('crosscheckResult');
+  if (!el) return;
+  if (invoiceTotal <= 0) {
+    el.className = 'crosscheck-result info';
+    el.innerHTML = `<i class="ti ti-calculator"></i> Digite o total da fatura para conferir`;
+    return;
+  }
+  if (Math.abs(diff) < 0.05) {
+    el.className = 'crosscheck-result ok';
+    el.innerHTML = `<i class="ti ti-circle-check"></i> Tudo certo! Soma dos lançamentos bate com o total da fatura (${fmt(extracted)})`;
+  } else if (diff > 0) {
+    el.className = 'crosscheck-result warn';
+    el.innerHTML = `<i class="ti ti-alert-triangle"></i> Faltam ${fmt(diff)} — a IA pode não ter capturado todos os itens. Total extraído: ${fmt(extracted)} de ${fmt(invoiceTotal)}`;
+  } else {
+    el.className = 'crosscheck-result warn';
+    el.innerHTML = `<i class="ti ti-alert-triangle"></i> Soma (${fmt(extracted)}) excede o total informado (${fmt(invoiceTotal)}) em ${fmt(Math.abs(diff))}. Verifique itens duplicados.`;
+  }
+}
+
+function renderImportResult() {
+  const el      = document.getElementById('importResult');
+  const checked = pendingImports.filter(i=>i._checked).length;
+  const sumExp  = pendingImports.filter(i=>i._checked && i.type==='expense').reduce((a,i)=>a+(parseFloat(i.amount)||0),0);
+  el.innerHTML = `
+    <div class="ai-block">
+      <div class="ai-header">
+        <i class="ti ti-sparkles" style="font-size:18px;color:var(--accent)"></i>
+        <span class="ai-title">${pendingImports.length} lançamentos encontrados</span>
+        <span class="ai-badge">${checked} selecionados</span>
+      </div>
+
+      <!-- Cross-check box -->
+      <div class="crosscheck-box">
+        <div class="crosscheck-row">
+          <label><i class="ti ti-receipt" style="margin-right:4px"></i>Total da fatura (R$):</label>
+          <input class="crosscheck-input" id="invoiceTotalInput" type="number" step="0.01" min="0"
+            placeholder="Ex: 5111,49" inputmode="decimal"
+            oninput="calcCrossCheck()" />
+        </div>
+        <div class="crosscheck-row" style="margin-bottom:0;justify-content:space-between">
+          <span style="font-size:13px;color:var(--text2)">Soma extraída (despesas):</span>
+          <span style="font-size:14px;font-weight:600;font-family:var(--mono);color:var(--red)">${fmt(sumExp)}</span>
+        </div>
+        <div style="height:10px"></div>
+        <div class="crosscheck-result info" id="crosscheckResult">
+          <i class="ti ti-calculator"></i> Digite o total da fatura para conferir
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        ${pendingImports.map(it => {
+          const c    = catById(it.category, it.type);
+          const icon = c.label.split(' ')[0];
+          const d    = it.date ? new Date(shiftMonth(it.date)+'T12:00:00').toLocaleDateString('pt-BR') : '';
+          return `<div class="import-item">
+            <div class="import-item-icon">${icon}</div>
+            <div class="import-item-body">
+              <div class="import-item-name">${it.desc}</div>
+              <div class="import-item-cat">${c.label.slice(c.label.indexOf(' ')+1)} · pagto ${d}</div>
+            </div>
+            <div class="import-item-amount" style="color:${it.type==='income'?'var(--green)':'var(--red)'}">${it.type==='income'?'+':'-'}${fmt(it.amount)}</div>
+            <div class="import-item-check"><input type="checkbox" ${it._checked?'checked':''} onchange="toggleImport(${it._id},this.checked)"/></div>
+          </div>`;
+        }).join('')}
+      </div>
+      <button class="btn btn-success" onclick="confirmImport()"><i class="ti ti-check"></i> Importar ${checked} lançamento${checked!==1?'s':''}</button>
+    </div>`;
+}
+
+function toggleImport(id, checked) {
+  const it = pendingImports.find(i=>i._id===id);
+  if (it) it._checked = checked;
+  renderImportResult();
+}
+
+async function confirmImport() {
+  const toImport = pendingImports.filter(i=>i._checked);
+  for (const it of toImport) {
+    const rawDate = it.date || new Date().toISOString().split('T')[0];
+    const tx = { id: Date.now() + Math.floor(Math.random() * 1000), desc:it.desc, amount:parseFloat(it.amount)||0, date:shiftMonth(rawDate), type:it.type||'expense', category:it.category||'outros' };
+    transactions.push(tx);
+    await remoteSaveTx(tx);
+  }
+  pendingImports = [];
+  clearFile();
+  renderAll();
+  toast(`${toImport.length} lancamento${toImport.length!==1?'s':''} importado${toImport.length!==1?'s':''}!`);
+  showPage('lancamentos', document.querySelectorAll('.nav-item')[1]);
+}
+
+// ── AI Analysis ───────────────────────────────────────────────────────────────
+async function runAnalysis() {
+  const txs = getMonthTx();
+  if (!txs.length) { toast('Registre lancamentos primeiro'); return; }
+  const content = document.getElementById('analysisContent');
+  content.innerHTML = `<div class="analysis-loading"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>Analisando seu mes financeiro...</span></div>`;
+  const inc    = txs.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0);
+  const exp    = txs.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0);
+  const totals = {};
+  EXPENSE_CATS.forEach(c => totals[c.id]={label:c.label,spent:0,budget:budgets[c.id]||0});
+  txs.filter(t=>t.type==='expense').forEach(t=>{ if(totals[t.category]) totals[t.category].spent+=t.amount; });
+  const catSummary = Object.values(totals).filter(c=>c.spent>0).map(c=>{
+    const b = c.budget>0 ? ` (orcado ${fmt(c.budget)}, ${c.spent>c.budget?`EXCEDIDO em ${fmt(c.spent-c.budget)}`:`sobra ${fmt(c.budget-c.spent)}`})` : '';
+    return `• ${c.label}: ${fmt(c.spent)}${b}`;
+  }).join('\n');
+  const top5 = txs.filter(t=>t.type==='expense').sort((a,b)=>b.amount-a.amount).slice(0,5).map(t=>`• ${t.desc}: ${fmt(t.amount)}`).join('\n');
+  const mes  = monthName(currentMonth, currentYear);
+  const prompt = `Voce e um assessor financeiro pessoal direto e objetivo, estilo brasileiro. Fechamento do mes de ${mes}.
+RESUMO:
+• Receita: ${fmt(inc)}
+• Gastos: ${fmt(exp)}
+• Saldo: ${fmt(inc-exp)} (${inc>0?Math.round(exp/inc*100):0}% comprometido)
+GASTOS POR CATEGORIA:
+${catSummary}
+MAIORES GASTOS:
+${top5}
+Escreva o fechamento com:
+📊 AVALIACAO GERAL (2-3 frases diretas)
+🚨 PRINCIPAIS GARGALOS (com dados)
+✅ PONTOS POSITIVOS
+💡 RECOMENDACOES PARA O PROXIMO MES (3 acoes concretas)
+Seja direto, use numeros reais. Tom de consultor financeiro brasileiro informal mas profissional.`;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify({ model:MODEL, max_tokens:1000, messages:[{role:'user',content:prompt}] })
+    });
+    const d = await resp.json();
+    content.className = 'analysis-content fade-up';
+    content.textContent = d.content.map(i=>i.text||'').join('');
+  } catch(e) {
+    content.textContent = 'Erro ao conectar. Verifique sua conexao e tente novamente.';
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+function renderAll() {
+  updateMonthLabel();
+  renderMetrics();
+  renderTxList();
+  renderBudgets();
+}
+
+document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+updateCats();
+
+// Verifica sessao existente ao carregar pagina
+// onAuthStateChange ja cuida disso via INITIAL_SESSION
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  console.log('[Auth] Sessao inicial:', session?.user?.email || 'nenhuma');
+  if (!session || !session.user) {
+    showAuth();
+  }
+})();
+</script>
+</body>
+</html>
